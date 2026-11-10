@@ -44,6 +44,9 @@ class ConsentService {
         },
         (formError) {
           debugPrint('Onay bilgisi güncellenemedi: ${formError.message}');
+          // Genelde internet yok demek; reklamlar uygulama yeniden
+          // başlatılana dek kapalı kalmasın diye biraz sonra tekrar dene.
+          Timer(const Duration(seconds: 30), gatherConsent);
           if (!completer.isCompleted) completer.complete();
         },
       );

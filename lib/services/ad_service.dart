@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
@@ -20,15 +21,19 @@ class AdService {
     return Platform.isIOS ? _testAdUnitIdIOS : _testAdUnitIdAndroid;
   }
 
+  static const Duration _retryDelay = Duration(seconds: 30);
+
   RewardedAd? _rewardedAd;
   bool _isLoading = false;
   VoidCallback? _consentListener;
+  Timer? _retryTimer;
+  bool _disposed = false;
 
   bool get isReady => _rewardedAd != null;
 
   void loadRewardedAd({AdStateCallback? onStateChanged}) {
     if (!Platform.isAndroid && !Platform.isIOS) return;
-    if (_isLoading || _rewardedAd != null) return;
+    if (_disposed || _isLoading || _rewardedAd != null) return;
     // UMP onayı gelmeden reklam istenmez; onay gelince yükleme otomatik yapılır.
     if (!ConsentService.canRequestAds.value) {
       _waitForConsent(onStateChanged);
@@ -48,6 +53,12 @@ class AdService {
           debugPrint('Rewarded ad yüklenemedi: ${error.message}');
           _isLoading = false;
           onStateChanged?.call(false);
+          // İnternet yoksa ya da reklam dolmadıysa düğme sonsuza dek
+          // "Yükleniyor" kalmasın; bağlantı gelince kendiliğinden yüklensin.
+          // ponytail: sabit 30 sn, gerekirse artan bekleme (backoff) yapılır.
+          _retryTimer?.cancel();
+          _retryTimer = Timer(_retryDelay,
+              () => loadRewardedAd(onStateChanged: onStateChanged));
         },
       ),
     );
@@ -99,6 +110,8 @@ class AdService {
   }
 
   void dispose() {
+    _disposed = true;
+    _retryTimer?.cancel();
     _removeConsentListener();
     _rewardedAd?.dispose();
     _rewardedAd = null;
