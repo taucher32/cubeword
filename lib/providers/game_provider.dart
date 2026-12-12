@@ -6,6 +6,7 @@ import '../data/word_dictionary.dart';
 import '../data/word_translations.dart';
 import '../models/cube.dart';
 import '../models/game_language.dart';
+import '../services/review_service.dart';
 import '../services/sound_service.dart';
 
 class GameProvider extends ChangeNotifier {
@@ -602,6 +603,11 @@ class GameProvider extends ChangeNotifier {
             () => _haptic(HapticFeedback.mediumImpact));
       }
       _saveHighScoreIfNeeded();
+      // Oyuncu bu oyunda 3. hedef kelimeyi bulduğunda, kutlama sesi bitince değerlendirme iste
+      if (_targetWordsFound == 3) {
+        Future.delayed(
+            const Duration(milliseconds: 1500), ReviewService.maybeRequest);
+      }
       return true;
     }
 
