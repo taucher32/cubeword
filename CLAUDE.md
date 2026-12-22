@@ -83,6 +83,13 @@ chosen on the start screen.
   game in the chosen language. All game actions go through `context.read<GameProvider>()` /
   `Consumer<GameProvider>`.
 
+- **`lib/widgets/`** — shared look of both screens. `candy.dart`: `kInk`, `candyText()` (bundled variable
+  font Baloo 2, weight set through the `wght` axis), `CandyColors`, the pressable `Candy` surface used for
+  cubes and buttons, and `motion()` (returns zero duration when the OS asks for reduced motion; use it for
+  every new animation). `cube_pattern.dart`: background, colored by `difficultyTier`. `confetti.dart`:
+  one-shot confetti when the target is found. Green, orange and red are reserved for word-row feedback, so
+  don't use them for normal cubes.
+
 - **`lib/services/ad_service.dart`** — wraps `google_mobile_ads` rewarded ads. Watching an ad grants
   `+3` bonus rotations via `GameProvider.addBonusRotations()`. Uses Google's official test ad unit ID in
   debug/profile builds (`kReleaseMode` check) and the real, hardcoded production ID only in release builds.
@@ -96,7 +103,7 @@ chosen on the start screen.
 ## Notes for changes
 
 - Widget tests rely on specific `Key`s (`score-text`, `word-row-text`, `status-text`, `submit-word`,
-  `clear-word-row`, `cell-<row>-<col>`, `start-game`, `start-game-en`). Preserve these keys when touching
+  `clear-word-row`, `next-round` (main button once the round is won or stuck), `cell-<row>-<col>`, `start-game`, `start-game-en`). Preserve these keys when touching
   `game_screen.dart` or `start_screen.dart`.
 - If adding words to a difficulty pool in `game_provider.dart` (`_easyWordsTr`/`_mediumWordsTr`/
   `_hardWordsTr` or the `...En` equivalents), they must also be present in the matching dictionary asset

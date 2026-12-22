@@ -177,6 +177,8 @@ class GameProvider extends ChangeNotifier {
   // Hedef olmayan geçerli tahminlerle açılan hedef harf pozisyonları (tur başına)
   final Set<int> _revealedPositions = {};
   int _highScore = 0;
+  int _rejectTick = 0;
+  int _lastPoints = 0;
   final SoundService _soundService = SoundService();
 
   // --- Küçük çeviri yardımcısı: dile göre TR/EN metin seçer ---
@@ -194,6 +196,16 @@ class GameProvider extends ChangeNotifier {
   int get bestCombo => _bestCombo;
   int get totalRotationsUsed => _totalRotationsUsed;
   String get statusMessage => _statusMessage;
+
+  /// Eksik ya da sözlükte olmayan her gönderimde artar; arayüz bunu izleyip
+  /// kelime satırını sallar.
+  int get rejectTick => _rejectTick;
+
+  /// Son bulunan hedef kelimeden kazanılan puan.
+  int get lastPoints => _lastPoints;
+
+  /// Bu turda bir küpün başladığı dönüş hakkı.
+  int get rotationsPerCube => _rotationsPerCube;
   List<String> get submittedWords => List.unmodifiable(_submittedWords);
   String get targetWord => _targetWord;
   int get activeCols => cols;
@@ -242,8 +254,8 @@ class GameProvider extends ChangeNotifier {
   String get scoreLabel => _t('Skor', 'Score');
   String get targetWordLabel => _t('Hedef Kelime', 'Target Word');
   String get boardHintText => _t(
-        'Üst: dokun → döndür   Alt: boş kutuya → indir',
-        'Top: tap → rotate   Bottom: tap empty cell → drop',
+        'Üst: dokun, döndür · Alt: dokun, indir',
+        'Top: tap to rotate · Bottom: tap to drop',
       );
   String get wordRowLabel => _t('Kelime', 'Word');
   String get submitWordLabel => _t('Kelime Gönder', 'Submit Word');
@@ -273,8 +285,12 @@ class GameProvider extends ChangeNotifier {
   String get cancelLabel => _t('Vazgeç', 'Cancel');
   String get resetLabel => _t('Sıfırla', 'Reset');
   String get adLoadingLabel => _t('Reklam Yükleniyor...', 'Loading Ad...');
-  String adWatchLabel(int bonus) => _t(
-      '+$bonus Dönüş Hakkı  —  Video İzle', '+$bonus Rotations — Watch Video');
+  String adWatchLabel(int bonus) =>
+      _t('Video: +$bonus dönüş', 'Video: +$bonus turns');
+  String get comboLabel => _comboCount == 0
+      ? _t('Combo yok', 'No combo')
+      : '$_comboCount combo';
+  String get backTooltip => _t('Geri', 'Back');
   String get muteSoundTooltip => _t('Sesi kapat', 'Mute sound');
   String get unmuteSoundTooltip => _t('Sesi aç', 'Unmute sound');
 
@@ -535,7 +551,7 @@ class GameProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// 'correct' → yeşil | 'present' → sarı | 'absent' → kırmızı | 'empty' → boş
+  /// 'correct' → yeşil | 'present' → turuncu | 'absent' → kırmızı | 'empty' → boş
   String wordRowCellState(int col) {
     if (!isPlayableCol(col)) return 'inactive';
     final cube = _grid[wordRow][col];
@@ -553,6 +569,7 @@ class GameProvider extends ChangeNotifier {
 
     if (List.generate(targetLength, (col) => _grid[wordRow][col])
         .any((cube) => cube == null)) {
+      _rejectTick++;
       _statusMessage = _t(
         'Kelime için gerekli kutular dolu olmalı.',
         'All required boxes for the word must be filled.',
@@ -567,6 +584,7 @@ class GameProvider extends ChangeNotifier {
     ).join();
 
     if (!WordDictionary.isValid(word, language)) {
+      _rejectTick++;
       final hadCombo = _comboCount > 0;
       _comboCount = 0;
       _statusMessage = hadCombo
@@ -586,6 +604,7 @@ class GameProvider extends ChangeNotifier {
       final multiplier = comboMultiplier;
       final points = targetLength * 10 * multiplier;
       _score += points;
+      _lastPoints = points;
       _submittedWords.add(word);
       _isTargetRevealed = true;
       _statusMessage = multiplier > 1

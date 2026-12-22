@@ -41,4 +41,9 @@ flutter:
     - assets/words_tr.txt
     - assets/words_en.txt
     - assets/sounds/
+    - assets/fonts/OFL.txt
+  fonts:
+    - family: Baloo2
+      fonts:
+        - asset: assets/fonts/Baloo2.ttf
 

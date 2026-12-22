@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../models/game_language.dart';
 import '../services/consent_service.dart';
+import '../widgets/candy.dart';
+import '../widgets/cube_pattern.dart';
 import 'game_screen.dart';
 
 class StartScreen extends StatefulWidget {
@@ -35,311 +38,238 @@ class _StartScreenState extends State<StartScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Color(0xFFFFF06A),
-              Color(0xFF7FE7DC),
-              Color(0xFFFF8AA8),
-            ],
-          ),
-        ),
-        child: SafeArea(
-          child: Stack(
-            children: [
-              const Positioned(
-                top: 34,
-                left: 28,
-                child: _FloatingTile(color: Color(0xFF1F2937), letter: 'K'),
-              ),
-              const Positioned(
-                top: 92,
-                right: 30,
-                child: _FloatingTile(color: Color(0xFF2563EB), letter: 'O'),
-              ),
-              const Positioned(
-                bottom: 104,
-                left: 34,
-                child: _FloatingTile(color: Color(0xFFDC2626), letter: 'D'),
-              ),
-              const Positioned(
-                bottom: 46,
-                right: 42,
-                child: _FloatingTile(color: Color(0xFF16A34A), letter: 'A'),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    LayoutBuilder(
-                      builder: (context, constraints) => _AnimatedTitle(
-                        isSettled: _isTitleSettled,
-                        maxWidth: constraints.maxWidth,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        body: CubePattern(
+          child: SafeArea(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                // Kısa ekranda süs küpleri kalkar; yine sığmazsa içerik kayar
+                final showLoose = constraints.maxHeight >= 700;
+                return SingleChildScrollView(
+                  child: Center(
+                    child: Container(
+                      constraints: BoxConstraints(
+                        maxWidth: 440,
+                        minHeight: constraints.maxHeight,
                       ),
-                    ),
-                    const SizedBox(height: 18),
-                    const Text(
-                      'Küpleri döndür, kelimeyi bul.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontFamily: 'Poppins',
-                        fontFamilyFallback: [
-                          'Montserrat',
-                          'Trebuchet MS',
-                          'Arial'
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _AnimatedTitle(isSettled: _isTitleSettled),
+                          if (showLoose)
+                            const _LooseCubes()
+                          else
+                            const SizedBox(height: 16),
+                          _buildButtons(context),
                         ],
-                        fontSize: 19,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF111827),
                       ),
                     ),
-                    const SizedBox(height: 38),
-                    SizedBox(
-                      height: 54,
-                      child: ElevatedButton(
-                        key: const Key('start-game'),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF111827),
-                          foregroundColor: Colors.white,
-                          enableFeedback: false,
-                          textStyle: const TextStyle(
-                            fontFamily: 'Poppins',
-                            fontFamilyFallback: [
-                              'Montserrat',
-                              'Trebuchet MS',
-                              'Arial'
-                            ],
-                            fontSize: 20,
-                            fontWeight: FontWeight.w800,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                        ),
-                        onPressed: () => _startGame(context, GameLanguage.tr),
-                        child: const Text('Başla'),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      height: 54,
-                      child: OutlinedButton(
-                        key: const Key('start-game-en'),
-                        style: OutlinedButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          foregroundColor: const Color(0xFF111827),
-                          enableFeedback: false,
-                          side: const BorderSide(
-                              color: Color(0xFF111827), width: 2),
-                          textStyle: const TextStyle(
-                            fontFamily: 'Poppins',
-                            fontFamilyFallback: [
-                              'Montserrat',
-                              'Trebuchet MS',
-                              'Arial'
-                            ],
-                            fontSize: 20,
-                            fontWeight: FontWeight.w800,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                        ),
-                        onPressed: () => _startGame(context, GameLanguage.en),
-                        child: const Text('Start'),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    const Text(
-                      'Rotate the cubes, find the word.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontFamily: 'Poppins',
-                        fontFamilyFallback: [
-                          'Montserrat',
-                          'Trebuchet MS',
-                          'Arial'
-                        ],
-                        fontSize: 19,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF111827),
-                      ),
-                    ),
-                    // Onay formu gerektiren bölgelerde (ör. AB) kullanıcı
-                    // tercihini buradan değiştirebilir.
-                    ValueListenableBuilder<bool>(
-                      valueListenable: ConsentService.privacyOptionsRequired,
-                      builder: (context, isRequired, _) {
-                        if (!isRequired) return const SizedBox.shrink();
-                        return Padding(
-                          padding: const EdgeInsets.only(top: 18),
-                          child: TextButton(
-                            key: const Key('privacy-options'),
-                            style: TextButton.styleFrom(
-                              foregroundColor: const Color(0xFF111827),
-                            ),
-                            onPressed: ConsentService.showPrivacyOptionsForm,
-                            child: const Text(
-                              'Gizlilik ayarları / Privacy settings',
-                              style: TextStyle(
-                                decoration: TextDecoration.underline,
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ],
-                ),
-              ),
-            ],
+                  ),
+                );
+              },
+            ),
           ),
         ),
       ),
     );
   }
+
+  Widget _buildButtons(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _tagline('Küpleri döndür, kelimeyi bul.', 22),
+        const SizedBox(height: 10),
+        SizedBox(
+          height: 74,
+          child: Candy(
+            key: const Key('start-game'),
+            colors: CandyColors.gold,
+            radius: 25,
+            depth: 7,
+            onTap: () => _startGame(context, GameLanguage.tr),
+            child: _buttonText('Başla', 30),
+          ),
+        ),
+        const SizedBox(height: 24),
+        _tagline('Rotate the cubes, find the word.', 20),
+        const SizedBox(height: 10),
+        SizedBox(
+          height: 66,
+          child: Candy(
+            key: const Key('start-game-en'),
+            colors: CandyColors.white,
+            radius: 23,
+            depth: 6,
+            onTap: () => _startGame(context, GameLanguage.en),
+            child: _buttonText('Start', 26),
+          ),
+        ),
+        // Onay formu gerektiren bölgelerde (ör. AB) kullanıcı
+        // tercihini buradan değiştirebilir.
+        ValueListenableBuilder<bool>(
+          valueListenable: ConsentService.privacyOptionsRequired,
+          builder: (context, isRequired, _) {
+            if (!isRequired) return const SizedBox.shrink();
+            return const Padding(
+              padding: EdgeInsets.only(top: 14),
+              child: TextButton(
+                key: Key('privacy-options'),
+                onPressed: ConsentService.showPrivacyOptionsForm,
+                child: Text(
+                  'Gizlilik ayarları / Privacy settings',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(decoration: TextDecoration.underline),
+                ),
+              ),
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _tagline(String text, double size) => Text(
+        text,
+        textAlign: TextAlign.center,
+        style: candyText(size, color: kInk),
+      );
+
+  Widget _buttonText(String text, double size) => FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(text, style: candyText(size, weight: 800)),
+      );
 }
 
 class _AnimatedTitle extends StatelessWidget {
-  const _AnimatedTitle({required this.isSettled, required this.maxWidth});
+  const _AnimatedTitle({required this.isSettled});
 
   final bool isSettled;
-  final double maxWidth;
 
-  static const String _title = 'Cubeword';
-  static const double _spacing = 6;
-  // Referans oran: 44x50 kutu, 30px yazı (tek satıra sığdırmak için ölçeklenir)
-  static const double _refTileWidth = 44;
-  static const double _refTileHeight = 50;
-  static const double _refFontSize = 30;
-  static const List<Color> _colors = [
-    Color(0xFF111827),
-    Color(0xFF2563EB),
-    Color(0xFFDC2626),
-    Color(0xFF16A34A),
-    Color(0xFFFFB703),
-    Color(0xFF7C3AED),
-    Color(0xFF0F766E),
-    Color(0xFFEA580C),
+  static const List<(String, CandyColors)> _letters = [
+    ('C', CandyColors.blue),
+    ('U', CandyColors.pink),
+    ('B', CandyColors.gold),
+    ('E', CandyColors.violet),
+    ('W', CandyColors.gold),
+    ('O', CandyColors.violet),
+    ('R', CandyColors.blue),
+    ('D', CandyColors.pink),
   ];
 
   @override
   Widget build(BuildContext context) {
-    // Tüm harfler tek satıra sığacak şekilde kutu boyutu ekran genişliğine göre ölçeklenir
-    // (yuvarlama hatalarının Wrap'ı ikinci satıra düşürmemesi için 1px pay bırakılır)
-    final availableWidth = maxWidth - _spacing * (_title.length - 1) - 1;
-    final rawTileWidth = availableWidth / _title.length;
-    final tileWidth = rawTileWidth.clamp(24.0, _refTileWidth);
-    final scale = tileWidth / _refTileWidth;
-    final tileHeight = _refTileHeight * scale;
-    final fontSize = _refFontSize * scale;
-
     return Semantics(
-      label: _title,
-      child: Wrap(
-        alignment: WrapAlignment.center,
-        spacing: _spacing,
-        runSpacing: _spacing,
-        children: List.generate(_title.length, (index) {
-          return AnimatedSlide(
-            offset: isSettled ? Offset.zero : Offset(0, -4.0 - (index * 0.16)),
-            duration: Duration(milliseconds: 560 + (index * 70)),
-            curve: Curves.bounceOut,
-            child: AnimatedOpacity(
-              opacity: isSettled ? 1 : 0,
-              duration: Duration(milliseconds: 260 + (index * 45)),
-              child: Container(
-                width: tileWidth,
-                height: tileHeight,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  border: Border(
-                    top: BorderSide(
-                        color: _colors[index % _colors.length], width: 3),
-                    right: BorderSide(
-                        color: _colors[(index + 1) % _colors.length], width: 3),
-                    bottom: BorderSide(
-                        color: _colors[(index + 2) % _colors.length], width: 3),
-                    left: BorderSide(
-                        color: _colors[(index + 3) % _colors.length], width: 3),
-                  ),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x33000000),
-                      offset: Offset(0, 8),
-                      blurRadius: 14,
-                    ),
-                  ],
-                ),
-                child: Text(
-                  _title[index],
-                  style: TextStyle(
-                    fontFamily: 'Poppins',
-                    fontFamilyFallback: const [
-                      'Montserrat',
-                      'Trebuchet MS',
-                      'Arial'
-                    ],
-                    fontSize: fontSize,
-                    fontWeight: FontWeight.w900,
-                    color: const Color(0xFF111827),
-                  ),
+      label: 'Cubeword',
+      header: true,
+      child: ExcludeSemantics(
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(16, 18, 16, 22),
+          decoration: BoxDecoration(
+            color: kInk,
+            borderRadius: BorderRadius.circular(34),
+            boxShadow: const [
+              BoxShadow(color: Color(0xFF0F0E30), offset: Offset(0, 8)),
+            ],
+          ),
+          child: Column(
+            children: [
+              _row(context, 0),
+              const SizedBox(height: 12),
+              _row(context, 4),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _row(BuildContext context, int start) {
+    return Row(
+      children: [
+        for (var i = start; i < start + 4; i++) ...[
+          if (i > start) const SizedBox(width: 10),
+          Expanded(
+            child: AnimatedSlide(
+              offset: isSettled ? Offset.zero : Offset(0, -5.0 - i * 0.16),
+              duration: motion(context, 560 + i * 70),
+              curve: Curves.bounceOut,
+              child: AspectRatio(
+                aspectRatio: 0.92,
+                child: _LetterCube(
+                  letter: _letters[i].$1,
+                  colors: _letters[i].$2,
                 ),
               ),
             ),
-          );
-        }),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _LetterCube extends StatelessWidget {
+  const _LetterCube({required this.letter, required this.colors});
+
+  final String letter;
+  final CandyColors colors;
+
+  @override
+  Widget build(BuildContext context) {
+    return Candy(
+      colors: colors,
+      radius: 19,
+      depth: 6,
+      child: Padding(
+        padding: const EdgeInsets.all(4),
+        child: FittedBox(
+          child: Text(
+            letter,
+            textScaler: TextScaler.noScaling,
+            style: candyText(48, weight: 800),
+          ),
+        ),
       ),
     );
   }
 }
 
-class _FloatingTile extends StatelessWidget {
-  const _FloatingTile({
-    required this.color,
-    required this.letter,
-  });
-
-  final Color color;
-  final String letter;
+/// Başlık ile düğmeler arasındaki dağınık süs küpleri.
+class _LooseCubes extends StatelessWidget {
+  const _LooseCubes();
 
   @override
   Widget build(BuildContext context) {
-    return Opacity(
-      opacity: 0.82,
+    return ExcludeSemantics(
+      child: SizedBox(
+        height: 180,
+        child: Stack(
+          children: [
+            _cube(const Alignment(-0.9, -0.5), 'K', CandyColors.violet, 80,
+                -0.24),
+            _cube(const Alignment(0.9, -0.8), 'O', CandyColors.blue, 92, 0.2),
+            _cube(const Alignment(0.05, 0.9), 'A', CandyColors.pink, 70, 0.12),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _cube(Alignment alignment, String letter, CandyColors colors,
+      double size, double angle) {
+    return Align(
+      alignment: alignment,
       child: Transform.rotate(
-        angle: -0.16,
-        child: Container(
-          width: 42,
-          height: 42,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            border: Border.all(color: color, width: 3),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x22000000),
-                offset: Offset(0, 6),
-                blurRadius: 10,
-              ),
-            ],
-          ),
-          child: Text(
-            letter,
-            style: const TextStyle(
-              fontFamily: 'Poppins',
-              fontFamilyFallback: ['Montserrat', 'Trebuchet MS', 'Arial'],
-              fontSize: 22,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
+        angle: angle,
+        child: SizedBox(
+          width: size,
+          height: size + 6,
+          child: _LetterCube(letter: letter, colors: colors),
         ),
       ),
     );
