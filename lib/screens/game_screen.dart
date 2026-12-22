@@ -387,7 +387,7 @@ class _GameScreenState extends State<GameScreen> {
         ),
         if (provider.isTargetRevealed)
           Positioned(
-            bottom: compact ? -13 : -20,
+            bottom: compact ? -13 : -11,
             child: TweenAnimationBuilder<double>(
               tween: Tween(begin: 0, end: 1),
               duration: motion(context, 700),
