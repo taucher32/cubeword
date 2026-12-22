@@ -393,7 +393,8 @@ class _GameScreenState extends State<GameScreen> {
               duration: motion(context, 700),
               curve: Curves.easeOutBack,
               builder: (_, v, child) => Transform.translate(
-                offset: Offset(0, 150 * (1 - v)),
+                // Yol kısa: harf kutuları bu rozetin üstüne çizilir
+                offset: Offset(0, 36 * (1 - v)),
                 child: Transform.scale(scale: 0.4 + 0.6 * v, child: child),
               ),
               child: Container(
